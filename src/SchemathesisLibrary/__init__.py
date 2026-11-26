@@ -289,9 +289,9 @@ class SchemathesisLibrary(DynamicCore):
         never tested.
 
         This is what the ``strict`` argument is about. With the default ``strict=True`` the library
-        raises an error that names every operation it could not parse, and the suite does not run.
-        With ``strict=False`` the operations are skipped, a warning that names them is written to the
-        log, and the rest of the schema is tested as usual.
+        generates no tests and fails the template test with an error that names every operation it
+        could not parse. With ``strict=False`` the operations are skipped, a warning that names them
+        is written to the log, and the rest of the schema is tested as usual.
 
         ```robotframework
         *** Settings ***
@@ -305,15 +305,8 @@ class SchemathesisLibrary(DynamicCore):
         operations are not tested, the suite still passes, and the only sign that your coverage
         shrank is a warning in the log. That is why the default is ``True``.
 
-        ``strict`` has no effect on the case where nothing at all could be generated. If the schema
-        produces no test cases whatsoever, the library always raises an error, because a suite
-        without test cases passes without testing anything.
-
-        Raises:
-            ValueError: When the schema can not be turned into test cases, either because an
-                operation could not be parsed and ``strict`` is ``True``, or because no test cases
-                were generated at all. The error is raised when the suite starts, not when the
-                library is imported.
+        ``strict`` has no effect when the schema produces no test cases at all: the library fails the
+        template test, because a suite without test cases passes without testing anything.
         """
         self.ROBOT_LIBRARY_LISTENER = self
         SchemathesisReader.options = Options(
@@ -331,7 +324,25 @@ class SchemathesisLibrary(DynamicCore):
         DynamicCore.__init__(self, [])
 
     def _start_suite(self, data: TestSuite, result: ResultTestSuite) -> None:
-        self.data_driver._start_suite(data, result)
+        if not data.tests:
+            # A suite initialization file has no tests to replace.
+            return
+        template_test = data.tests[0]
+        try:
+            self.data_driver._start_suite(data, result)
+        except Exception as error:
+            # A suite without a template keeps its own tests.
+            if not template_test.template:
+                raise
+            # Robot Framework logs listener errors without failing a test, so the template test
+            # carries the error. A test error skips the keywords and fails the test in a dry run too.
+            data.tests.clear()
+            data.tests.create(
+                name=template_test.name,
+                tags=template_test.tags,
+                lineno=template_test.lineno,
+                error=f"SchemathesisLibrary could not create test cases: {error}",
+            )
 
     def _start_test(self, data: TestCase, result: ResultTestCase) -> None:
         self.data_driver._start_test(data, result)

@@ -9,6 +9,9 @@ def get_suite_path(suite_source: str) -> str:
     suite_source_path = Path(suite_source).absolute()
     suite_file = suite_source_path.name
     library_path = suite_source_path.parent.parent / "library" / suite_file
+    if not library_path.exists():
+        # A subject that needs an __init__.robot file is a directory.
+        library_path = library_path.with_suffix("")
     return str(library_path)
 
 

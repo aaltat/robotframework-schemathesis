@@ -11,7 +11,7 @@ ${LIBRARY_OUTPUT_XML}    ${None}
 
 *** Keywords ***
 Run Suite
-    [Arguments]    ${rc: int}=0
+    [Arguments]    ${rc: int}=0    @{options}
     ${library_suite} =    Get Suite Path    ${SUITE_SOURCE}
     ${library_output_dir} =    Get Suite Output Path    ${SUITE_SOURCE}    ${LIBRARY_OUTPUT_DIR_BASE}
     Log    ${LIBRARY_PYTHON_PATH}
@@ -29,6 +29,7 @@ Run Suite
     ...    None
     ...    --report
     ...    None
+    ...    @{options}
     ...    ${library_suite}
     ${result} =    Run Process    uv    @{args}    cwd=${LIBRARY_PYTHON_PATH}
     Log    ${result.stdout}

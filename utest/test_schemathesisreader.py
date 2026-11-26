@@ -20,6 +20,7 @@ from DataDriver.ReaderConfig import ReaderConfig  # type: ignore
 from schemathesis import GenerationMode
 from schemathesis.auths import GLOBAL_AUTH_STORAGE
 from schemathesis.config import SchemathesisConfig
+from schemathesis.core.errors import LoaderError
 from schemathesis.core.result import Ok
 from schemathesis.hooks import GLOBAL_HOOK_DISPATCHER
 
@@ -350,3 +351,16 @@ def test_auth_module_without_providers_leaves_auth_from_configuration_file(
     case = reader.get_data_from_source()[0].arguments["${case}"]
 
     assert dict(case.headers) == {"Authorization": "Basic dG9tbHVzZXI6dG9tbHBhc3M="}
+
+
+def test_schema_url_that_can_not_be_downloaded_is_sanitized() -> None:
+    reader = SchemathesisReader(ReaderConfig())
+    reader.options = Options(max_examples=1, url="http://user:secret@127.0.0.1:1/openapi.json?token=abc&v=1")
+
+    with pytest.raises(LoaderError) as error:
+        reader.get_data_from_source()
+
+    assert str(error.value) == (
+        "Could not load the schema from http://[Filtered]@127.0.0.1:1/openapi.json?token=%5BFiltered%5D&v=1: "
+        "Connection failed\nFailed to establish a new connection: [Errno 111] Connection refused"
+    )

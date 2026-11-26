@@ -210,6 +210,23 @@ class TestSuiteChecker:
                 f"Expected the whole failure report in '{test.name}', but it was: {test.message}"
             )
 
+    def check_start_error(self, output_xml: str, message: str):
+        """Check that All Tests is the only test and failed with `message` without running a keyword."""
+        tests = list(ExecutionResult(output_xml).suite.all_tests)
+        summary = [
+            (test.name, test.status, [item.name for item in (test.setup, *test.body, test.teardown) if item])
+            for test in tests
+        ]
+        assert summary == [("All Tests", "FAIL", [])], (
+            f"Expected only 'All Tests' to fail without running a keyword, but found: {summary}"
+        )
+        BuiltIn().should_be_equal(tests[0].message, message)
+
+    def check_suite_has_no_errors(self, output_xml: str):
+        """Check that the run logged no errors or warnings outside of tests."""
+        errors = [f"{error.level}: {error.message}" for error in ExecutionResult(output_xml).errors]
+        assert errors == [], f"Expected no errors, but found: {errors}"
+
     def _check_test_logs(
         self,
         test_name: str,
