@@ -42,6 +42,12 @@
 #WAIT
 --suite Test.No Cases
 #WAIT
+--suite Test.Dry Run
+#WAIT
+--suite Test.Library In Init
+#WAIT
+--suite Test.No Template
+#WAIT
 --suite Test.Validate Response From File
 #WAIT
 --suite Test.Validate Response Base Url

@@ -21,10 +21,11 @@ from hypothesis import HealthCheck, Phase, Verbosity, given, settings
 from hypothesis import strategies as st
 from robot.api import logger
 from robot.utils.importer import Importer  # type: ignore
-from schemathesis import Case, GenerationMode, openapi
+from schemathesis import BaseSchema, Case, GenerationMode, openapi
 from schemathesis.auths import GLOBAL_AUTH_STORAGE
 from schemathesis.config import SchemathesisConfig
-from schemathesis.core.errors import InvalidSchema
+from schemathesis.core.errors import InvalidSchema, LoaderError
+from schemathesis.core.output.sanitization import sanitized
 from schemathesis.core.result import Ok
 
 
@@ -47,22 +48,12 @@ class SchemathesisReader(AbstractReaderClass):
     def get_data_from_source(self) -> list[TestCaseData]:
         if not self.options:
             raise ValueError("Options must be set before calling get_data_from_source.")
-        url = self.options.url
         path = self.options.path
         if path and not Path(path).is_file():
             raise ValueError(f"Provided path '{path}' is not a valid file.")
         config, generation_mode = self._load_config()
         self._import_extensions()
-        if path:
-            schema = openapi.from_path(path, config=config)
-        elif url:
-            headers = self.options.headers or {}
-            tls_kwargs: dict[str, Any] = (
-                {} if self.options.tls_verify is None else {"verify": self.options.tls_verify}
-            )
-            schema = openapi.from_url(url, headers=headers, config=config, **tls_kwargs)
-        else:
-            raise ValueError("Either 'url' or 'path' must be provided to SchemathesisLibrary.")
+        schema = _load_schema(self.options, config)
         if self.options.base_url:
             schema.config.update(base_url=self.options.base_url)
         if self.options.tls_verify is not None:
@@ -145,6 +136,21 @@ class SchemathesisReader(AbstractReaderClass):
         for hook in self.options.hook.split(";"):
             logger.info(f"Using hook extension from: {hook}")
             import_extensions(hook)
+
+
+def _load_schema(options: Options, config: SchemathesisConfig) -> BaseSchema:
+    try:
+        if options.path:
+            return openapi.from_path(options.path, config=config)
+        if options.url:
+            tls_kwargs: dict[str, Any] = {} if options.tls_verify is None else {"verify": options.tls_verify}
+            return openapi.from_url(options.url, headers=options.headers or {}, config=config, **tls_kwargs)
+    except LoaderError as error:
+        # The Schemathesis message omits the schema location and keeps the reason in `extras`.
+        location = sanitized(str(options.path or options.url), config.output.sanitization)
+        message = "\n".join([f"Could not load the schema from {location}: {error.message}", *error.extras])
+        raise LoaderError(error.kind, message) from error
+    raise ValueError("Either 'url' or 'path' must be provided to SchemathesisLibrary.")
 
 
 def _describe_invalid_operation(error: InvalidSchema) -> str:
