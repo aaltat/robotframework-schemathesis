@@ -15,6 +15,11 @@ An operation Schemathesis could not turn into test cases, because of an unresolv
 reference or a malformed parameter for example. It is never tested, whatever happens next.
 _Avoid_: Invalid operation, broken endpoint, failed operation
 
+**Operation without test cases**:
+An operation that parses but yields no test case, because no value meets its constraints or
+no serializer exists for its request body. `strict` treats it like an unparseable operation.
+_Avoid_: Ungeneratable operation, unsatisfiable operation, empty operation
+
 **Base URL**:
 Where requests for a case are sent, both the case itself and any extra requests checks make
 while validating its response. Set for the whole suite on library import, or for one keyword

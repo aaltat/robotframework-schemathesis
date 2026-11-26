@@ -285,13 +285,16 @@ class SchemathesisLibrary(DynamicCore):
 
         Not every operation in a schema can be turned into test cases. An operation is skipped by
         Schemathesis when it can not be parsed, for example when it refers to a component that does
-        not exist in the schema, or when one of its parameters is malformed. Such an operation is
-        never tested.
+        not exist in the schema, or when it yields no test case, for example because no value meets
+        ``minimum: 10`` with ``maximum: 5``. Such an operation is never tested. For a request body
+        without a serializer, register a
+        [custom serializer](https://schemathesis.readthedocs.io/en/stable/guides/custom-serializers/)
+        in the ``hook`` module.
 
         This is what the ``strict`` argument is about. With the default ``strict=True`` the library
-        generates no tests and fails the template test with an error that names every operation it
-        could not parse. With ``strict=False`` the operations are skipped, a warning that names them
-        is written to the log, and the rest of the schema is tested as usual.
+        generates no tests and fails the template test with an error that names every such
+        operation and the reason. With ``strict=False`` the operations are skipped, a warning that
+        names them is written to the log, and the rest of the schema is tested as usual.
 
         ```robotframework
         *** Settings ***

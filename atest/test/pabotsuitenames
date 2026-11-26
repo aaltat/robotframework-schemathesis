@@ -48,6 +48,12 @@
 #WAIT
 --suite Test.No Template
 #WAIT
+--suite Test.Unsatisfiable Strict
+#WAIT
+--suite Test.Unsatisfiable Not Strict
+#WAIT
+--suite Test.Negative Mode
+#WAIT
 --suite Test.Validate Response From File
 #WAIT
 --suite Test.Validate Response Base Url
