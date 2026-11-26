@@ -61,10 +61,14 @@ Wrapper
 
 Not every operation in a schema can be turned into test cases. Schemathesis skips an
 operation it can not parse, for example one that refers to a component that does not
-exist in the schema, and that operation is never tested.
+exist in the schema, or one that yields no test case, for example because no value meets
+`minimum: 10` with `maximum: 5`. Such an operation is never tested. For a request body
+without a serializer, register a
+[custom serializer](https://schemathesis.readthedocs.io/en/stable/guides/custom-serializers/)
+in the `hook` module.
 
 By default the library generates no tests and fails the template test (`All Tests` in the
-example above) with an error that names every operation it could not parse. Import the
+example above) with an error that names every such operation and the reason. Import the
 library with `strict=False` to skip those operations instead, test the rest of the schema,
 and get a warning in the log that names what was skipped:
 

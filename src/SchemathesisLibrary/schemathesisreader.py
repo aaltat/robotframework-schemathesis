@@ -13,18 +13,21 @@
 # limitations under the License.
 from dataclasses import dataclass
 from pathlib import Path
+from textwrap import indent
 from typing import Any
 
 from DataDriver.AbstractReaderClass import AbstractReaderClass  # type: ignore
 from DataDriver.ReaderConfig import TestCaseData  # type: ignore
 from hypothesis import HealthCheck, Phase, Verbosity, given, settings
 from hypothesis import strategies as st
+from hypothesis.errors import Unsatisfiable
 from robot.api import logger
 from robot.utils.importer import Importer  # type: ignore
-from schemathesis import BaseSchema, Case, GenerationMode, openapi
+from schemathesis import APIOperation, BaseSchema, Case, GenerationMode, openapi
 from schemathesis.auths import GLOBAL_AUTH_STORAGE
 from schemathesis.config import SchemathesisConfig
-from schemathesis.core.errors import InvalidSchema, LoaderError
+from schemathesis.core.control import SkipTest
+from schemathesis.core.errors import InvalidSchema, LoaderError, SerializationNotPossible
 from schemathesis.core.output.sanitization import sanitized
 from schemathesis.core.result import Ok
 
@@ -63,14 +66,25 @@ class SchemathesisReader(AbstractReaderClass):
         all_cases: list[TestCaseData] = []
         operation_count = 0
         invalid_operations: list[str] = []
+        operations_without_cases: list[str] = []
+        skipped_operations: list[str] = []
         for op in schema.get_all_operations():
             operation_count += 1
-            if isinstance(op, Ok):
-                strategy = op.ok().as_strategy(generation_mode=generation_mode, auth_storage=auth_storage)
-                add_examples(strategy.map(from_case), all_cases, self.options.max_examples)  # type: ignore
-            else:
+            if not isinstance(op, Ok):
                 invalid_operations.append(_describe_invalid_operation(op.err()))
-        self._handle_invalid_operations(invalid_operations)
+                continue
+            operation = op.ok()
+            strategy = operation.as_strategy(generation_mode=generation_mode, auth_storage=auth_storage)
+            cases: list[TestCaseData] = []
+            try:
+                add_examples(strategy.map(from_case), cases, self.options.max_examples)  # type: ignore
+            except SkipTest as error:
+                skipped_operations.append(f"{operation.label}: {error}")
+            except (Unsatisfiable, SerializationNotPossible) as error:
+                operations_without_cases.append(_describe_operation_without_cases(operation, error))
+            else:
+                all_cases.extend(cases)
+        self._handle_untested_operations(invalid_operations, operations_without_cases, skipped_operations)
         self._ensure_test_cases_were_generated(all_cases, operation_count, len(invalid_operations))
         return all_cases
 
@@ -94,14 +108,31 @@ class SchemathesisReader(AbstractReaderClass):
             reason = "the schema was parsed, but no test case was generated from it."
         raise ValueError(f"No test cases were generated: {reason}")
 
-    def _handle_invalid_operations(self, invalid_operations: list[str]) -> None:
-        if not invalid_operations:
-            return
-        details = "\n".join(f"- {operation}" for operation in invalid_operations)
-        message = f"Failed to parse these parts of the schema:\n{details}"
-        if self.options is None or self.options.strict:
-            raise ValueError(f"{message}\nUse strict=False to skip parts that can not be parsed.")
-        logger.warn(f"{message}\nParts of the schema that can not be parsed are not tested.")
+    def _handle_untested_operations(
+        self,
+        invalid_operations: list[str],
+        operations_without_cases: list[str],
+        skipped_operations: list[str],
+    ) -> None:
+        """Under ``strict``, raise one error naming every untested operation, so one run lists all fixes."""
+        if skipped_operations:
+            logger.warn(f"Schemathesis skipped these operations:\n{_bullets(skipped_operations)}")
+        strict = self.options is None or self.options.strict
+        errors = []
+        if invalid_operations:
+            message = f"Failed to parse these parts of the schema:\n{_bullets(invalid_operations)}"
+            if strict:
+                errors.append(f"{message}\nUse strict=False to skip parts that can not be parsed.")
+            else:
+                logger.warn(f"{message}\nParts of the schema that can not be parsed are not tested.")
+        if operations_without_cases:
+            message = f"Schemathesis generated no test case for these operations:\n{_bullets(operations_without_cases)}"
+            if strict:
+                errors.append(f"{message}\nUse strict=False to skip them.")
+            else:
+                logger.warn(f"{message}\nThese operations are not tested.")
+        if errors:
+            raise ValueError("\n".join(errors))
 
     def _load_config(self) -> tuple[SchemathesisConfig, GenerationMode]:
         config = SchemathesisConfig.discover()
@@ -157,6 +188,24 @@ def _describe_invalid_operation(error: InvalidSchema) -> str:
     method = error.method.upper() if error.method else "UNKNOWN METHOD"
     path = error.path or "unknown path"
     return f"{method} {path}: {error.message}"
+
+
+def _describe_operation_without_cases(
+    operation: APIOperation, error: Unsatisfiable | SerializationNotPossible
+) -> str:
+    if isinstance(error, SerializationNotPossible):
+        return f"{operation.label}: {error}"
+    parameter = operation.schema.find_unsatisfiable_parameter(operation)
+    if parameter is None:
+        return (
+            f"{operation.label}: Schemathesis discarded every generated case, for example because "
+            "a filter hook rejected it or a header value can not be sent over HTTP."
+        )
+    return f"{operation.label}: {parameter.get_error_message(operation.schema.config.output)}"
+
+
+def _bullets(items: list[str]) -> str:
+    return "\n".join(f"- {indent(item, '  ').removeprefix('  ')}" for item in items)
 
 
 def from_case(case: Case) -> TestCaseData:

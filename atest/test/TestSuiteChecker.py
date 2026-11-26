@@ -196,6 +196,14 @@ class TestSuiteChecker:
             )
         logger.debug(f"Found logs for tests: {checker.test_logs}")
 
+    def get_suite_errors(self, output_xml: str) -> list[str]:
+        """Every message in the execution errors section, as ``LEVEL: message``."""
+        return [f"{message.level}: {message.message}" for message in ExecutionResult(output_xml).errors]
+
+    def get_tested_operations(self, output_xml: str) -> list[str]:
+        """The operation of every test, in run order, from test names of the form ``<operation> - <case id>``."""
+        return [test.name.rsplit(" - ", 1)[0] for test in ExecutionResult(output_xml).suite.all_tests]
+
     def check_test_failed(self, output_xml: str, operation: str, message_pattern: str):
         """Check that the tests of an operation failed, and that the failure report says why."""
         all_tests = list(ExecutionResult(output_xml).suite.all_tests)

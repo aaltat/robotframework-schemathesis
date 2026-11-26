@@ -9,9 +9,9 @@ ${MESSAGE}
 ...           SchemathesisLibrary could not create test cases: Failed to parse these parts of the schema:\n
 ...           - GET /bad: Unresolvable reference in the schema\n
 ...           \n
-...           Error details:\n
-...           ${SPACE * 4}Reference: #/components/parameters/DoesNotExist\n
-...           ${SPACE * 4}Component does not exist in the schema.\n
+...           ${SPACE * 2}Error details:\n
+...           ${SPACE * 6}Reference: #/components/parameters/DoesNotExist\n
+...           ${SPACE * 6}Component does not exist in the schema.\n
 ...           Use strict=False to skip parts that can not be parsed.
 ...           separator=
 
