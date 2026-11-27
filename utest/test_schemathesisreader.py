@@ -16,7 +16,9 @@ from pathlib import Path
 from unittest.mock import MagicMock, Mock, patch
 
 import pytest
+from DataDriver.ReaderConfig import ReaderConfig  # type: ignore
 from schemathesis import GenerationMode
+from schemathesis.auths import GLOBAL_AUTH_STORAGE
 from schemathesis.config import SchemathesisConfig
 from schemathesis.core.result import Ok
 from schemathesis.hooks import GLOBAL_HOOK_DISPATCHER
@@ -327,3 +329,24 @@ def test_load_schema_hooks_run_when_the_schema_is_loaded(
 
     assert {case.path for case in cases} == {"/good", "/added"}
     assert all("http://after-load-schema.example" in case.as_curl_command() for case in cases)
+
+
+def test_auth_module_without_providers_leaves_auth_from_configuration_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "schemathesis.toml").write_text(
+        'auth.basic = { username = "tomluser", password = "tomlpass" }'
+    )
+    schema = tmp_path / "good.json"
+    schema.write_text(GOOD_SCHEMA)
+    auth = tmp_path / "no_providers.py"
+    auth.write_text("")
+    monkeypatch.chdir(tmp_path)
+    # Providers registered by other tests stay in the process-wide storage
+    monkeypatch.setattr(GLOBAL_AUTH_STORAGE, "providers", [])
+    reader = SchemathesisReader(ReaderConfig())
+    reader.options = Options(max_examples=1, path=schema, auth=str(auth))
+
+    case = reader.get_data_from_source()[0].arguments["${case}"]
+
+    assert dict(case.headers) == {"Authorization": "Basic dG9tbHVzZXI6dG9tbHBhc3M="}
