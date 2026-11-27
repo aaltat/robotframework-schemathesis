@@ -22,6 +22,7 @@ from hypothesis import strategies as st
 from robot.api import logger
 from robot.utils.importer import Importer  # type: ignore
 from schemathesis import Case, GenerationMode, openapi
+from schemathesis.auths import GLOBAL_AUTH_STORAGE
 from schemathesis.config import SchemathesisConfig
 from schemathesis.core.errors import InvalidSchema
 from schemathesis.core.result import Ok
@@ -66,14 +67,16 @@ class SchemathesisReader(AbstractReaderClass):
             schema.config.update(base_url=self.options.base_url)
         if self.options.tls_verify is not None:
             schema.config.update(tls_verify=self.options.tls_verify)
+        # Providers from the auth file take precedence over [auth] in schemathesis.toml, also on operations they skip
+        auth_storage = GLOBAL_AUTH_STORAGE if self.options.auth and GLOBAL_AUTH_STORAGE.is_defined else None
         all_cases: list[TestCaseData] = []
         operation_count = 0
         invalid_operations: list[str] = []
         for op in schema.get_all_operations():
             operation_count += 1
             if isinstance(op, Ok):
-                strategy = op.ok().as_strategy(generation_mode=generation_mode).map(from_case)  # type: ignore
-                add_examples(strategy, all_cases, self.options.max_examples)  # type: ignore
+                strategy = op.ok().as_strategy(generation_mode=generation_mode, auth_storage=auth_storage)
+                add_examples(strategy.map(from_case), all_cases, self.options.max_examples)  # type: ignore
             else:
                 invalid_operations.append(_describe_invalid_operation(op.err()))
         self._handle_invalid_operations(invalid_operations)

@@ -32,6 +32,8 @@
 #WAIT
 --suite Test.Config File
 #WAIT
+--suite Test.Config File Auth
+#WAIT
 --suite Test.Strict
 #WAIT
 --suite Test.Not Strict
