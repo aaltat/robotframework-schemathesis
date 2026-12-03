@@ -27,8 +27,9 @@ _Avoid_: Host, endpoint URL, "server" as a synonym for the base URL
 Whether requests check the server's TLS certificate, and against which CA bundle. Set for the
 whole suite on library import with `tls_verify`; it wins over `tls-verify` in
 `schemathesis.toml`, and with neither, verification is on. Covers downloading the schema from
-`url`, every case request with or without a user supplied session, and the extra requests
-checks make. `tls-verify` in `schemathesis.toml` does not cover the schema download.
+`url`, every case request with or without a user supplied session, the extra requests
+checks make, and the cURL command for a case. `tls-verify` in `schemathesis.toml` does not
+cover the schema download.
 _Avoid_: SSL verification, certificate check, "verify" as a synonym for TLS verification
 
 **Case**:
