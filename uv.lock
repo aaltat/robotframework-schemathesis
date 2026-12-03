@@ -1619,16 +1619,16 @@ wheels = [
 
 [[package]]
 name = "robotframework-datadriver"
-version = "1.11.2"
+version = "1.12.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "docutils" },
     { name = "pygments" },
     { name = "robotframework" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/6a/8c/44b57249ba22fd1bc97f654a1e2e26cd88b7c142d82f6242f00959d6c9ca/robotframework_datadriver-1.11.2.tar.gz", hash = "sha256:c75a3b8856e141331e65a22a6bed1a8263221ee6dad821d526f932918576fffd", size = 687752, upload-time = "2024-06-08T14:45:22.798Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c5/00/85208575260a09cb1c73838a12c01ff28e27e321b4165adcf06b9b8862a5/robotframework_datadriver-1.12.0.tar.gz", hash = "sha256:a84bc64d3717d9d89af5bf6e77f70334178fd06badb877c4b34e97449e4e615d", size = 1475721, upload-time = "2026-11-29T00:23:59.978Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/4c/fd/2d79ab59a6ebc8f5f6d20598dcf27a74bd378e05bc55a3f324a6c3c272d8/robotframework_datadriver-1.11.2-py3-none-any.whl", hash = "sha256:bb59c81834e58b2e7fa6bafc8180b2d659d2a09d13ecb7c6232da281e23804aa", size = 53070, upload-time = "2024-06-08T14:45:19.475Z" },
+    { url = "https://files.pythonhosted.org/packages/8e/b6/3efd134aac825d90de512b367e55a143b72007558718988a6e4cab984b38/robotframework_datadriver-1.12.0-py3-none-any.whl", hash = "sha256:0cd083ce0913c0341aa84d25e750086bc8f089a2e74eb4a02f959468828a5be6", size = 56477, upload-time = "2026-11-29T00:23:42.157Z" },
 ]
 
 [[package]]
