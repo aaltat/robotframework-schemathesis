@@ -130,6 +130,9 @@ Then with all API calls, will have
 [basic auth](https://en.wikipedia.org/wiki/Basic_access_authentication) set in the
 headers for all calls made to your API endpoint.
 
+Providers in the `auth` file take precedence over `[auth]` in `schemathesis.toml`. Operations
+they skip with `apply_to`, `skip_for` or a `get` that returns `None` get no credentials.
+
 # Schemathesis hook support
 Library supports extending Schemathesis by defining hooks. Hooks allows users to customize how
 Schemathesis generates test data, validates responses, and handles requests through hooks, custom

@@ -155,7 +155,9 @@ class SchemathesisLibrary(DynamicCore):
                 [import rules](https://robotframework.org/robotframework/latest/RobotFrameworkUserGuide.html#specifying-library-to-import).
                 Example if importing with filename, filename much match to the class name. See example from
                 [README.md](https://github.com/aaltat/robotframework-schemathesis?tab=readme-ov-file##dynamic-token-authentication)
-                file
+                file. Providers in the file take precedence over ``[auth]`` in ``schemathesis.toml``.
+                Operations they skip with ``apply_to``, ``skip_for`` or a ``get`` that returns ``None``
+                get no credentials.
             hook:
                 Optional Schemathesis [hook](https://schemathesis.readthedocs.io/en/stable/guides/extending/). The
                 argument can be used to specify Schemathesis hooks to modify the generated test cases. The hooks
