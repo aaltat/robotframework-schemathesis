@@ -16,6 +16,8 @@
 #WAIT
 --suite Test.As Curl
 #WAIT
+--suite Test.As Curl Response
+#WAIT
 --suite Test.Default Max Cases
 #WAIT
 --suite Test.Hooks Filter

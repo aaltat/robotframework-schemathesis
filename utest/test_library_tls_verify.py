@@ -113,6 +113,33 @@ def test_tls_verify_reaches_requests(
 
 
 @pytest.mark.parametrize(
+    ("config", "library_kwargs", "flags"),
+    [
+        (None, {"tls_verify": False}, " --insecure"),
+        (None, {"tls_verify": "/etc/ssl/ca.pem"}, ""),
+        ("tls-verify = false\n", {}, " --insecure"),
+        ("tls-verify = false\n", {"tls_verify": True}, ""),
+    ],
+    ids=["disabled", "ca-bundle", "config-file", "argument-over-config-file"],
+)
+def test_tls_verify_reaches_the_curl_command(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    config: str | None,
+    library_kwargs: dict[str, Any],
+    flags: str,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    if config is not None:
+        (tmp_path / "schemathesis.toml").write_text(config)
+    library, case = generated_case(tmp_path, **library_kwargs)
+
+    command = library.as_curl(case)
+
+    assert command == f"curl -X GET{flags} https://localhost:48443/health"
+
+
+@pytest.mark.parametrize(
     ("given", "expected"),
     [("False", False), ("off", False), ("True", True), ("/etc/ssl/ca.pem", "/etc/ssl/ca.pem")],
 )

@@ -176,9 +176,9 @@ class SchemathesisLibrary(DynamicCore):
                 to a CA bundle file verifies with that bundle. The argument wins over ``tls-verify``
                 in ``schemathesis.toml``. Without the argument the file applies, and with neither,
                 verification is on. Applies to downloading the schema from ``url``, to [Call] and
-                [Call And Validate], with or without a ``session``, and to the extra requests checks
-                send in [Validate Response]. ``tls-verify`` in ``schemathesis.toml`` does not apply
-                to downloading the schema.
+                [Call And Validate], with or without a ``session``, to the extra requests checks
+                send in [Validate Response], and to the command [As cURL] returns. ``tls-verify``
+                in ``schemathesis.toml`` does not apply to downloading the schema.
                 Schemathesis ignores ``verify`` on a ``session``, so set it here. Example:
                 ``Library    SchemathesisLibrary    url=https://localhost/openapi.json    tls_verify=False``
 
@@ -516,8 +516,11 @@ class SchemathesisLibrary(DynamicCore):
         self.info("Response validation passed.")
 
     @keyword(name="As cURL")
-    def as_curl(self, case: Case) -> str:
+    def as_curl(self, case: Case, *, response: Response | None = None) -> str:
         """Convert a Schemathesis case to a cURL command.
+
+        Credentials in the command read ``[Filtered]``, unless ``[output.sanitization]`` in
+        ``schemathesis.toml`` has ``enabled = false``.
 
         Example:
         ```robotframework
@@ -532,21 +535,29 @@ class SchemathesisLibrary(DynamicCore):
 
         *** Keywords ***
         Wrapper
-            ${curl_command} =    `As cURL`    ${case}
+            [Arguments]    ${case}
+            ${response} =    Call    ${case}
+            ${curl_command} =    As cURL    ${case}    response=${response}
             Log    ${curl_command}
         ```
 
         Arguments:
-            case:  The Schemathesis case to be converted.
+            case:
+                The Schemathesis case to be converted.
+            response:
+                Optional response of [Call] or [Call And Validate] for ``case``. Adds the headers
+                the request was sent with.
 
         Returns:
-            Returns a string containing the cURL command that can be used to execute the same request as the case.
+            The cURL command for the case.
         """
         self.info(
             f"Converting case to cURL: {case.path} | {case.method} | {self._sanitize(case, case.path_parameters)}"
         )
         self._log_case(case)
-        curl_command = case.as_curl_command()
+        headers = None if response is None else dict(response.request.headers)
+        verify = case.operation.schema.config.tls_verify_for(operation=case.operation)
+        curl_command = case.as_curl_command(headers=headers, verify=verify is not False)
         self.debug(f"Generated cURL command: {curl_command}")
         return curl_command
 
