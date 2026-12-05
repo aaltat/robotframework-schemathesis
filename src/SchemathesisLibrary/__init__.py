@@ -39,7 +39,7 @@ if TYPE_CHECKING:
 
     from schemathesis.config import SanitizationConfig
 
-__version__ = "3.0.1"
+__version__ = "3.1.0"
 
 
 class SchemathesisLibrary(DynamicCore):
