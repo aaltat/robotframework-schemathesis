@@ -2,6 +2,45 @@
 
 <!-- version list -->
 
+## v3.1.0 (2026-12-05)
+
+### Bug Fixes
+
+- Let the auth argument take precedence over [auth] in schemathesis.toml
+  ([`30f0cfd`](https://github.com/aaltat/robotframework-schemathesis/commit/30f0cfdbe4c7ffa684e9bb2a3d077b86275697e4))
+
+### Chores
+
+- **deps**: Bump robotframework-datadriver from 1.11.2 to 1.12.0
+  ([`dd9070b`](https://github.com/aaltat/robotframework-schemathesis/commit/dd9070b98d15ce9f2ed25df420fc758c15e5c4b9))
+
+- **deps**: Bump schemathesis from 4.34.0 to 4.34.1
+  ([`1b328a4`](https://github.com/aaltat/robotframework-schemathesis/commit/1b328a4f0d66e5137658e554f16cf88fd8691326))
+
+- **deps**: Bump schemathesis from 4.34.1 to 4.34.2
+  ([`eb24a3a`](https://github.com/aaltat/robotframework-schemathesis/commit/eb24a3aede74399f0d37bfccf008a287c56dc056))
+
+- **deps**: Bump schemathesis from 4.34.2 to 4.34.4
+  ([`1c38ecc`](https://github.com/aaltat/robotframework-schemathesis/commit/1c38ecc9630fb2dd4117d8e024406532ae9d56e2))
+
+- **deps-dev**: Bump coverage from 7.17.4 to 7.17.5
+  ([`60155be`](https://github.com/aaltat/robotframework-schemathesis/commit/60155bed6f586b0a95c3f094f2d04c314d38f4cc))
+
+- **deps-dev**: Bump coverage from 7.17.5 to 7.18.0
+  ([`e199b05`](https://github.com/aaltat/robotframework-schemathesis/commit/e199b0571820b1332361c3e902aa2f55ad79973d))
+
+- **deps-dev**: Bump markdown from 3.11.3 to 3.11.4
+  ([`941d6ae`](https://github.com/aaltat/robotframework-schemathesis/commit/941d6ae8549e4bd8e4814ee96bd342e2f48908ec))
+
+- **deps-dev**: Bump robotframework-robocop from 9.4.0 to 9.5.0
+  ([`c7828e2`](https://github.com/aaltat/robotframework-schemathesis/commit/c7828e2fa6b8a561264d29d72830cb01def58c72))
+
+### Features
+
+- Add a response argument to As cURL
+  ([`c3d4541`](https://github.com/aaltat/robotframework-schemathesis/commit/c3d4541205ee74e2e7af0174d8cc50592ce28885))
+
+
 ## v3.0.1 (2026-11-26)
 
 ### Bug Fixes
