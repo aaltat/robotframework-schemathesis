@@ -12,11 +12,13 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 import json
+from collections.abc import Callable
 from copy import deepcopy
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 from urllib.parse import urlparse, urlunparse
 
 from DataDriver import DataDriver  # type: ignore
+from requests.auth import AuthBase
 from requests.sessions import Session
 from requests.structures import CaseInsensitiveDict
 from robot.api import logger
@@ -40,6 +42,21 @@ if TYPE_CHECKING:
     from schemathesis.config import SanitizationConfig
 
 __version__ = "3.1.0"
+
+
+def _auth_converter(value: Callable) -> Callable:
+    """An authentication object such as ``requests.auth.HTTPDigestAuth``, or any other callable
+    [requests authentication](https://requests.readthedocs.io/en/latest/user/authentication/) accepts.
+    """
+    return value
+
+
+def _case_converter(value: Case) -> Case:
+    """The Schemathesis
+    [Case](https://schemathesis.readthedocs.io/en/stable/reference/python/#schemathesis.Case)
+    the library generated: the ``${case}`` argument of the test template keyword.
+    """
+    return value
 
 
 class SchemathesisLibrary(DynamicCore):
@@ -119,6 +136,11 @@ class SchemathesisLibrary(DynamicCore):
     ROBOT_LISTENER_API_VERSION = 3
     ROBOT_LIBRARY_SCOPE = "TEST SUITE"
     ROBOT_LIBRARY_DOC_FORMAT = "Markdown"
+    # Docstrings of the converters are the Data types entries in libdoc
+    ROBOT_LIBRARY_CONVERTERS: ClassVar[dict[type, Callable]] = {
+        AuthBase: _auth_converter,
+        Case: _case_converter,
+    }
 
     def __init__(  # noqa: PLR0913
         self,
@@ -304,7 +326,7 @@ class SchemathesisLibrary(DynamicCore):
         *,
         base_url: str | None = None,
         headers: dict[str, Any] | None = None,
-        auth: tuple[str, str] | Any | None = None,
+        auth: tuple[str, str] | AuthBase | None = None,
         session: Session | None = None,
     ) -> Response:
         """Call and validate a Schemathesis case.
@@ -336,10 +358,13 @@ class SchemathesisLibrary(DynamicCore):
             headers:
                 Optional HTTP headers to be added when calling the API endpoint.
             auth:
-                Optional authentication to be used when calling the case. Argument can be any authentication
-                supported by [httpx authentication](https://www.python-httpx.org/advanced/authentication/).
-                Example a tuple containing username and password for basic authentication or an instance of
-                [Digest authentication](https://www.python-httpx.org/advanced/authentication/#digest-authentication)
+                Optional authentication, in any form
+                [requests authentication](https://requests.readthedocs.io/en/latest/user/authentication/)
+                accepts. For basic authentication pass a username and password pair: ``auth=${AUTH}``
+                (not ``@{AUTH}``) with ``@{AUTH}    joulu    pukki`` in ``*** Variables ***``, or
+                ``auth=('joulu', 'pukki')``. Other schemes take an authentication object, example
+                ``${AUTH} =    Evaluate    requests.auth.HTTPDigestAuth('joulu', 'pukki')``. Anything else
+                fails the keyword with a conversion error that names ``auth``.
             session:
                 Optional request session to be used when calling the case. Argument can be used to pass
                 a pre-configured HTTP session and it must be an instance of
@@ -408,7 +433,7 @@ class SchemathesisLibrary(DynamicCore):
         *,
         base_url: str | None = None,
         headers: dict[str, Any] | None = None,
-        auth: tuple[str, str] | Any | None = None,
+        auth: tuple[str, str] | AuthBase | None = None,
         session: Session | None = None,
     ) -> Response:
         """Call a Schemathesis case without validation.
@@ -444,10 +469,7 @@ class SchemathesisLibrary(DynamicCore):
             headers:
                 Optional HTTP headers to be added when calling the API endpoint.
             auth:
-                Optional authentication to be used when calling the case. Argument can be any authentication
-                supported by [httpx authentication](https://www.python-httpx.org/advanced/authentication/).
-                Example a tuple containing username and password for basic authentication or an instance of
-                [Digest authentication](https://www.python-httpx.org/advanced/authentication/#digest-authentication)
+                Optional authentication, in the forms [Call And Validate] accepts.
             session:
                 Optional request session to be used when calling the case. See [Call And Validate] keyword
                 for example of using ``session`` argument.
@@ -474,7 +496,7 @@ class SchemathesisLibrary(DynamicCore):
         case: Case,
         response: Response,
         headers: dict[str, Any] | None = None,
-        auth: tuple[str, str] | Any | None = None,
+        auth: tuple[str, str] | AuthBase | None = None,
         base_url: str | None = None,
     ) -> None:
         """Validate a Schemathesis response.
@@ -492,10 +514,7 @@ class SchemathesisLibrary(DynamicCore):
             headers:
                 Optional HTTP headers to be added when calling the API endpoint.
             auth:
-                Optional authentication to be used when calling the case. Argument can be any authentication
-                supported by [httpx authentication](https://www.python-httpx.org/advanced/authentication/).
-                Example a tuple containing username and password for basic authentication or an instance of
-                [Digest authentication](https://www.python-httpx.org/advanced/authentication/#digest-authentication)
+                Optional authentication, in the forms [Call And Validate] accepts.
             base_url:
                 Optional base URL where the checks send the extra requests they make while validating,
                 example the requests without authentication made by the ``ignored_auth`` check. When not
@@ -687,7 +706,7 @@ class SchemathesisLibrary(DynamicCore):
             parsed._replace(path=parsed.path.removesuffix(path), params="", query="", fragment="")
         )
 
-    def _auth_kwargs(self, auth: "tuple[str, str]|Any|None") -> dict[str, Any]:
+    def _auth_kwargs(self, auth: "tuple[str, str]|AuthBase|None") -> dict[str, Any]:
         """Only forward ``auth`` when it is set.
 
         ``auth`` is not a named argument of the Schemathesis ``Case`` methods, it ends up in
