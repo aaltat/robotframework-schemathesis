@@ -13,11 +13,13 @@
 # limitations under the License.
 import json
 from collections.abc import Callable
+from contextlib import contextmanager
 from copy import deepcopy
 from typing import TYPE_CHECKING, Any, ClassVar
 from urllib.parse import urlparse, urlunparse
 
 from DataDriver import DataDriver  # type: ignore
+from requests import RequestException
 from requests.auth import AuthBase
 from requests.sessions import Session
 from requests.structures import CaseInsensitiveDict
@@ -32,11 +34,12 @@ from schemathesis import Case
 from schemathesis.core import NotSet
 from schemathesis.core.output.sanitization import sanitize_url, sanitize_value
 from schemathesis.core.transport import Response
+from schemathesis.errors import FailureGroup
 
 from .schemathesisreader import Options, SchemathesisReader
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterator, Sequence
     from pathlib import Path
 
     from schemathesis.config import SanitizationConfig
@@ -57,6 +60,20 @@ def _case_converter(value: Case) -> Case:
     the library generated: the ``${case}`` argument of the test template keyword.
     """
     return value
+
+
+@contextmanager
+def _failure_message() -> "Iterator[None]":
+    """Re-raise check failures and request errors so Robot Framework shows Schemathesis' report and notes."""
+    try:
+        yield
+    except FailureGroup as exc:
+        raise AssertionError(exc.message.strip()) from exc
+    except RequestException as exc:
+        if notes := getattr(exc, "__notes__", None):
+            exc.args = ("\n".join([str(exc), *notes]),)
+            del exc.__notes__
+        raise
 
 
 class SchemathesisLibrary(DynamicCore):
@@ -418,13 +435,14 @@ class SchemathesisLibrary(DynamicCore):
         if session:
             self.info("Using provided session for the request.")
         auth_kwargs = self._auth_kwargs(auth)
-        return case.call_and_validate(
-            base_url=base_url,
-            headers=headers,
-            session=session,
-            additional_checks=[self._log_exchange],
-            **auth_kwargs,
-        )
+        with _failure_message():
+            return case.call_and_validate(
+                base_url=base_url,
+                headers=headers,
+                session=session,
+                additional_checks=[self._log_exchange],
+                **auth_kwargs,
+            )
 
     @keyword
     def call(
@@ -485,7 +503,8 @@ class SchemathesisLibrary(DynamicCore):
         if session:
             self.info("Using provided session for the request.")
         auth_kwargs = self._auth_kwargs(auth)
-        response = case.call(base_url=base_url, headers=headers, session=session, **auth_kwargs)
+        with _failure_message():
+            response = case.call(base_url=base_url, headers=headers, session=session, **auth_kwargs)
         self._log_request(case, response)
         self._log_response(case, response)
         return response
@@ -533,7 +552,8 @@ class SchemathesisLibrary(DynamicCore):
         if headers:
             transport_kwargs["headers"] = headers
         transport_kwargs["base_url"] = base_url or self._validation_base_url(case, response)
-        case.validate_response(response=response, headers=headers, transport_kwargs=transport_kwargs)
+        with _failure_message():
+            case.validate_response(response=response, headers=headers, transport_kwargs=transport_kwargs)
         self.info("Response validation passed.")
 
     @keyword(name="As cURL")
