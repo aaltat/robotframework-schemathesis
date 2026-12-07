@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v3.1.1 (2026-12-07)
+
+### Bug Fixes
+
+- Convert the auth and case arguments to their declared types
+  ([`3b18667`](https://github.com/aaltat/robotframework-schemathesis/commit/3b1866740c1d82624779d43eb1c3a2876ae7a394))
+
+
 ## v3.1.0 (2026-12-05)
 
 ### Bug Fixes
