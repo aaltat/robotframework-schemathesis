@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v3.1.2 (2026-12-07)
+
+### Bug Fixes
+
+- Show the Schemathesis failure report as the test failure message
+  ([`d2169e0`](https://github.com/aaltat/robotframework-schemathesis/commit/d2169e0b15477c3b701916a311b7de07af40c8c0))
+
+
 ## v3.1.1 (2026-12-07)
 
 ### Bug Fixes
