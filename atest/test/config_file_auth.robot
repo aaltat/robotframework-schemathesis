@@ -3,7 +3,11 @@ Resource          runner.resource
 Resource          all_cases.resource
 
 Suite Setup       Set Configuration File And Run Suite
-Suite Teardown    Remove Configuration File
+Suite Teardown    Remove Directory    ${CONFIG_DIR}    recursive=True
+
+
+*** Variables ***
+${CONFIG_DIR}    ${OUTPUT_DIR}${/}config_file_auth
 
 
 *** Test Cases ***
@@ -15,9 +19,6 @@ Auth Argument Wins Over Auth In Configuration File
 
 *** Keywords ***
 Set Configuration File And Run Suite
-    Create File    ${EXECDIR}/schemathesis.toml
-    ...    auth.basic = { username = "tomluser", password = "tomlpass" }\ngeneration.max-examples = 3\n
-    Run Suite
-
-Remove Configuration File
-    Remove File    ${EXECDIR}/schemathesis.toml
+    Create File    ${CONFIG_DIR}${/}schemathesis.toml
+    ...    auth.basic = { username = "tomluser", password = "tomlpass" }\ngeneration.max-examples = 3\ngeneration.mode = "positive"\n
+    Run Suite    cwd=${CONFIG_DIR}
