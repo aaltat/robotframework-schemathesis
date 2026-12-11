@@ -148,3 +148,5 @@
 [3.1.0](https://aaltat.github.io/robotframework-schemathesis/versions/SchemathesisLibrary-3.1.0.html)
 
 [3.1.1](https://aaltat.github.io/robotframework-schemathesis/versions/SchemathesisLibrary-3.1.1.html)
+
+[3.1.3](https://aaltat.github.io/robotframework-schemathesis/versions/SchemathesisLibrary-3.1.3.html)
