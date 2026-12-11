@@ -2,6 +2,22 @@
 
 <!-- version list -->
 
+## v3.1.3 (2026-12-11)
+
+### Bug Fixes
+
+- Fail the template test with the schema loading or generation error
+  ([`d2094a5`](https://github.com/aaltat/robotframework-schemathesis/commit/d2094a5c091f95cf0e4330afda848d3fcf386f2a))
+
+### Chores
+
+- **deps**: Bump schemathesis from 4.34.4 to 4.35.0
+  ([`55ebe4b`](https://github.com/aaltat/robotframework-schemathesis/commit/55ebe4b95e8f4a6d77f9c457c69d7d114b41877c))
+
+- **deps**: Bump schemathesis from 4.35.0 to 4.35.2
+  ([`d813f7b`](https://github.com/aaltat/robotframework-schemathesis/commit/d813f7b9ce7140836e6a5b3178b3c345e6388d53))
+
+
 ## v3.1.2 (2026-12-07)
 
 ### Bug Fixes
