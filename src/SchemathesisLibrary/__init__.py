@@ -44,7 +44,7 @@ if TYPE_CHECKING:
 
     from schemathesis.config import SanitizationConfig
 
-__version__ = "3.1.3"
+__version__ = "3.1.4"
 
 
 def _auth_converter(value: Callable) -> Callable:
