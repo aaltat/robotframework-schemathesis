@@ -2,6 +2,25 @@
 
 <!-- version list -->
 
+## v3.1.4 (2026-12-15)
+
+### Bug Fixes
+
+- Report operations that yield no test case and stop negative mode from crashing robot
+  ([`57c854f`](https://github.com/aaltat/robotframework-schemathesis/commit/57c854f970955fe37c83150236fb8ba4ef517249))
+
+### Chores
+
+- **deps**: Bump schemathesis from 4.35.2 to 4.35.3
+  ([`581015a`](https://github.com/aaltat/robotframework-schemathesis/commit/581015a5ddf77b29165b4c042fc17c3322d73b09))
+
+- **deps-dev**: Bump robotframework-robocop from 9.5.0 to 9.5.1
+  ([`7b2cc71`](https://github.com/aaltat/robotframework-schemathesis/commit/7b2cc719419461191ef23f2f8d74ab5daa5be9ce))
+
+- **deps-dev**: Bump ruff from 0.17.6 to 0.17.7
+  ([`6ece7be`](https://github.com/aaltat/robotframework-schemathesis/commit/6ece7be63c5dcf6f2d4a3a86748e2b670efc5649))
+
+
 ## v3.1.3 (2026-12-11)
 
 ### Bug Fixes
